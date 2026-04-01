@@ -1,0 +1,99 @@
+╔═══════════════════════════════════════╗
+║   EASIER DRAWER CONTROLS              ║
+║   Updated for Better Usability        ║
+╚═══════════════════════════════════════╝
+
+┌───────────────────────────────────────┐
+│  WHAT CHANGED                         │
+├───────────────────────────────────────┤
+│  ✅ Range increased: 3 → 5 units      │
+│  ✅ Better detection                  │
+│  ✅ Faster opening speed              │
+│  ✅ Console feedback messages         │
+│  ✅ Easier to aim at drawers          │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  HOW TO OPEN A DRAWER                 │
+├───────────────────────────────────────┤
+│  1. Look at drawer (5 units away OK!) │
+│  2. Console shows: "[F] to open"      │
+│  3. Press F                           │
+│  4. Drawer opens!                     │
+│  5. Press F again to close            │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  CONSOLE MESSAGES (Helpful!)          │
+├───────────────────────────────────────┤
+│  "[F] to open drawer"                 │
+│    → You're aiming at a drawer!       │
+│                                       │
+│  "Drawer OPENED"                      │
+│    → Success! Drawer is now open      │
+│                                       │
+│  "Drawer locked - scan badge first"   │
+│    → Need to unlock cabinet first     │
+│                                       │
+│  "No drawer in range"                 │
+│    → Look around, find a drawer       │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  UNLOCKING LOCKED DRAWERS             │
+├───────────────────────────────────────┤
+│  1. Find Badge (on tables)            │
+│  2. Press E to pick up badge          │
+│  3. Walk to Vanas cabinet             │
+│  4. Get close to card scanner         │
+│  5. Cabinet unlocks automatically     │
+│  6. Now press F to open drawers!      │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  EASY TESTING                         │
+├───────────────────────────────────────┤
+│  Work Table Drawers:                  │
+│    • Usually unlocked                 │
+│    • Great for testing                │
+│    • Press F to open                  │
+│                                       │
+│  Vanas Cabinet Drawers:               │
+│    • Usually locked                   │
+│    • Need badge to unlock             │
+│    • Contain medicine                 │
+└───────────────────────────────────────┘
+
+═══════════════════════════════════════
+
+COMPLETE CONTROLS:
+
+Movement:        W/A/S/D, Mouse, Shift, Space
+Pick Up/Drop:    E
+Open Drawer:     F (works from 5 units now!)
+Auto Doors:      Walk near them
+Use Tool:        Left Click
+Fill Syringe:    R (hold)
+Empty Syringe:   F (hold)
+Check Volume:    Q
+
+═══════════════════════════════════════
+
+QUICK TEST:
+1. Press Play
+2. Walk to work table
+3. Look at drawer
+4. See "[F] to open" in Console
+5. Press F
+6. Drawer opens!
+
+═══════════════════════════════════════
+
+Pro Tip: Open the Console window to see
+helpful feedback messages!
+
+Window → General → Console
+
+═══════════════════════════════════════
+
+✅ Drawers are now MUCH EASIER to open!

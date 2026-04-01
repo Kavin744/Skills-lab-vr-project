@@ -1,0 +1,76 @@
+╔═══════════════════════════════════════╗
+║   🔍 DRAWER DEBUG MODE ACTIVE!        ║
+╚═══════════════════════════════════════╝
+
+I added debugging tools to find the problem!
+
+┌───────────────────────────────────────┐
+│  ⚠️ MUST DO FIRST:                    │
+├───────────────────────────────────────┤
+│  Open Console Window!                 │
+│  Menu → Window → General → Console    │
+│  OR Ctrl+Shift+C                      │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  DEBUG KEYS:                          │
+├───────────────────────────────────────┤
+│  G    Show what you're looking at     │
+│       (detailed raycast info)         │
+│                                       │
+│  F    Try opening drawer              │
+│       (auto-fixes if possible!)       │
+│                                       │
+│  T    Test drawer animation           │
+│       (when very close to drawer)     │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  QUICK TEST:                          │
+├───────────────────────────────────────┤
+│  1. Open Console window               │
+│  2. Press Play ▶️                     │
+│  3. Walk to any drawer                │
+│  4. Look at drawer                    │
+│  5. Press G ← See debug info          │
+│  6. Press F ← Try to open             │
+│  7. Check Console messages            │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  WHAT CONSOLE WILL SHOW:              │
+├───────────────────────────────────────┤
+│  When pressing G:                     │
+│    • What objects you're aiming at    │
+│    • If Drawer component exists       │
+│    • Any errors with the drawer       │
+│                                       │
+│  When pressing F:                     │
+│    • If drawer was found              │
+│    • Automatic fixes applied          │
+│    • Why it's not working             │
+└───────────────────────────────────────┘
+
+═══════════════════════════════════════
+
+WHAT THIS WILL DO:
+
+✓ Show EXACTLY what the problem is
+✓ Tell you if VRTK is missing
+✓ Auto-fix drawer if possible
+✓ Add SimpleDrawerTest as backup
+✓ Make drawers work!
+
+═══════════════════════════════════════
+
+THEN TELL ME:
+
+What did Console say when you pressed G?
+What did Console say when you pressed F?
+Did drawer open after pressing F?
+
+This will help me fix it permanently!
+
+═══════════════════════════════════════
+
+Full guide: /Assets/DEBUG_DRAWERS_NOW.md
