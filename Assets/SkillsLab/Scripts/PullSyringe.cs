@@ -1,0 +1,446 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using VRTK;
+using System.Globalization;
+using System.Linq;
+
+public class PullSyringe : MonoBehaviour {
+
+    private VRTK_InteractableObject interactScript;
+    protected Transform snapDrop;
+    public Transform insideSyringe;
+    public Transform fillWater;
+    public float speed = 0.1f;
+    public float maxMove = 0.1f;
+    public float syringeValue = 10; //10ml
+    public Vector3 beginPosition;
+    public Vector3 beginPositionWater;
+    protected bool isPulling;
+    protected bool isPushing;
+    protected bool grabbedByLeftHand;
+    protected Text lcdText;
+    protected Transform lcdCanvas;
+    protected Transform leftController;
+    protected Transform rightController;
+    protected VRTK_ControllerEvents leftEvents;
+    protected VRTK_ControllerEvents rightEvents;
+    protected bool _isGrabbed;
+    protected DirectionAttraction dAttraction;
+    protected SelectInjection sInjection;
+    protected bool _hasChosen;
+    protected bool _objectIsHuman;
+    public List<Medicine> pulledMedicine = new List<Medicine>(); //list that keeps track of all the medication that's pulled in syringe (only clear when value is 0.00)
+    protected Medicine _currentCollidingMedicine;
+    protected float valueF;
+    protected Transform needleUsed;
+    protected NeedleOption _injectionOption;
+
+    // ── InjectPatient connection ──────────────────────────────────────────
+    private InjectPatient injectPatient;
+    // ─────────────────────────────────────────────────────────────────────
+
+    const string NEEDLELAYER = "needle";
+    const string INSIDESYRINGE = "inside";
+    const string FILLWATER = "fillWater";
+    const string VRTKSCRIPT = "vrtk_scripts";
+    const string LCONTR = "LeftController";
+    const string RCONTR = "RightController";
+
+    void Start()
+    {
+        valueF = 0f;
+        _objectIsHuman = false;
+        _hasChosen = false;
+        isPulling = false;
+
+        // ── Find InjectPatient in the scene ──────────────────────────────
+        injectPatient = FindObjectOfType<InjectPatient>();
+        if (injectPatient == null)
+            Debug.LogWarning("[PullSyringe] InjectPatient script not found in scene.");
+        // ─────────────────────────────────────────────────────────────────
+
+        // Initialize syringe components unconditionally so the object is always usable
+        snapDrop = this.GetComponentInChildren<VRTK_SnapDropZone>()?.transform;
+        lcdText = this.GetComponentInChildren<Text>();
+        lcdCanvas = this.GetComponentInChildren<Canvas>()?.transform;
+        insideSyringe = FindInChildren(this.transform, INSIDESYRINGE);
+        fillWater = FindInChildren(this.transform, FILLWATER);
+        if (this.transform.childCount > 0)
+            dAttraction = this.transform.GetChild(0).GetComponent<DirectionAttraction>();
+        if (insideSyringe != null) beginPosition = insideSyringe.localPosition;
+        if (fillWater != null) beginPositionWater = fillWater.localPosition;
+        if (lcdCanvas != null) lcdCanvas.gameObject.SetActive(false);
+        interactScript = GetComponent<VRTK_InteractableObject>();
+
+        // Guard: [VRTK_Scripts] may be disabled — FindWithTag cannot find inactive GameObjects
+        GameObject vrtkScripts = GameObject.FindWithTag(VRTKSCRIPT);
+        if (vrtkScripts == null)
+        {
+            Debug.LogWarning($"[PullSyringe] '{VRTKSCRIPT}' not found or is disabled on '{gameObject.name}'. Controller events will not be subscribed.");
+            return;
+        }
+
+        leftController = vrtkScripts.transform.Find(LCONTR);
+        rightController = vrtkScripts.transform.Find(RCONTR);
+
+        if (leftController == null || rightController == null)
+        {
+            Debug.LogWarning($"[PullSyringe] Could not find '{LCONTR}' or '{RCONTR}' under '{VRTKSCRIPT}' on '{gameObject.name}'.");
+            return;
+        }
+
+        leftEvents = leftController.GetComponent<VRTK_ControllerEvents>();
+        rightEvents = rightController.GetComponent<VRTK_ControllerEvents>();
+        sInjection = leftController.GetComponent<SelectInjection>();
+
+        if (interactScript != null)
+        {
+            interactScript.InteractableObjectUsed += new InteractableObjectEventHandler(ObjectUsed);
+            interactScript.InteractableObjectUnused += new InteractableObjectEventHandler(ObjectUnused);
+            interactScript.InteractableObjectGrabbed += new InteractableObjectEventHandler(ObjectGrabbed);
+            interactScript.InteractableObjectUngrabbed += new InteractableObjectEventHandler(ObjectUngrabbed);
+        }
+
+        if (leftEvents != null)
+        {
+            leftEvents.TouchpadPressed += new ControllerInteractionEventHandler(LeftTouchpadPressed);
+            leftEvents.TouchpadReleased += new ControllerInteractionEventHandler(LeftTouchpadReleased);
+        }
+
+        if (rightEvents != null)
+        {
+            rightEvents.TouchpadPressed += new ControllerInteractionEventHandler(RightTouchpadPressed);
+            rightEvents.TouchpadReleased += new ControllerInteractionEventHandler(RightTouchpadReleased);
+        }
+    }
+
+    public NeedleOption InjectionOption
+    {
+        get {
+            return _injectionOption;
+        }
+        set{
+            _injectionOption = value;
+        }
+    }
+
+    public bool IsGrabbedWithNeedle
+    {
+        get{
+            return _isGrabbed&&HasNeedle();
+        }
+    }
+
+    public bool ObjectIsHuman
+    {
+        get{
+            return _objectIsHuman;
+        }
+        set{
+            _objectIsHuman = value;
+        }
+    }
+
+    public Medicine CurrentlCollidingMedicine
+    {
+        get{
+            return _currentCollidingMedicine;
+        }
+        set{
+            _currentCollidingMedicine = value;
+        }
+    }
+
+    protected void ObjectGrabbed(object sender, InteractableObjectEventArgs e)
+    {
+        _isGrabbed = true;
+        if (leftController.GetComponent<VRTK_InteractGrab>().GetGrabbedObject() == this.gameObject)
+        {
+            grabbedByLeftHand = true;
+            leftController.GetComponent<VRTK_Pointer>().enabled = false;
+        }
+        else
+        {
+            grabbedByLeftHand = false;
+            rightController.GetComponent<VRTK_Pointer>().enabled = false;
+        }
+    }
+
+    protected void ObjectUngrabbed(object sender, InteractableObjectEventArgs e)
+    {
+        _isGrabbed = false;
+        rightController.GetComponent<VRTK_Pointer>().enabled = true;
+        leftController.GetComponent<VRTK_Pointer>().enabled = true;
+        _hasChosen = false;
+    }
+
+    protected void LeftTouchpadPressed(object sender, ControllerInteractionEventArgs e)
+    {
+        if (leftController.GetComponent<VRTK_InteractGrab>().GetGrabbedObject() == this.gameObject)
+        {
+            ObjectTouchPad();
+        }
+    }
+    protected void LeftTouchpadReleased(object sender, ControllerInteractionEventArgs e)
+    {
+        if (leftController.GetComponent<VRTK_InteractGrab>().GetGrabbedObject() == this.gameObject)
+        {
+            ObjectUntouchPad();
+        }
+    }
+    protected void RightTouchpadPressed(object sender, ControllerInteractionEventArgs e)
+    {
+        if (rightController.GetComponent<VRTK_InteractGrab>().GetGrabbedObject() == this.gameObject)
+        {
+            ObjectTouchPad();
+        }
+    }
+    protected void RightTouchpadReleased(object sender, ControllerInteractionEventArgs e)
+    {
+        if (rightController.GetComponent<VRTK_InteractGrab>().GetGrabbedObject() == this.gameObject)
+        {
+            ObjectUntouchPad();
+        }
+    }
+
+    public bool HasChosen
+    {
+        get { return _hasChosen; }
+        set { _hasChosen = value; }
+    }
+
+    public void StopChoosing()
+    {
+        HasChosen = true;
+        if (grabbedByLeftHand)
+        {
+            rightController.GetComponent<VRTK_Pointer>().enabled = true;
+        }
+        else
+        {
+            leftController.GetComponent<VRTK_Pointer>().enabled = true;
+        }
+    }
+
+    public void SelectInjectionMethod()
+    {
+        if (HasNeedle())
+        {
+            _objectIsHuman = true;
+            sInjection.Subscribe(this);
+            sInjection.optionChosen = false;
+            if (grabbedByLeftHand)
+            {
+                sInjection.EnableLeftOptions(false);
+                sInjection.EnableRightOptions(true);
+                sInjection.leftHand = false;
+                rightController.GetComponent<VRTK_Pointer>().enabled = false;
+            }
+            else
+            {
+                sInjection.EnableRightOptions(false);
+                sInjection.EnableLeftOptions(true);
+                sInjection.leftHand = true;
+                leftController.GetComponent<VRTK_Pointer>().enabled = false;
+            }
+        }
+    }
+
+    public void ObjectTouchPad()
+    {
+        if (HasNeedle() && !isPulling && !isPushing && dAttraction.IsCollidingWithInjectionZone && HasChosen)
+        {
+            isPushing = true;
+            StartCoroutine(Pushing());
+        }       
+    }
+
+    public void ObjectUntouchPad()
+    {
+        isPushing = false;
+    }
+
+    private void ObjectUsed(object sender, InteractableObjectEventArgs e)
+    {
+        if (HasNeedle() && !isPulling && !isPushing && dAttraction.IsCollidingWithInjectionZone && HasChosen && !_objectIsHuman)
+        {
+            isPulling = true;
+            StartCoroutine(Pulling());
+        }
+    }
+
+    private void ObjectUnused(object sender, InteractableObjectEventArgs e)
+    {
+        isPulling = false;
+    }
+
+    public void ResizeWater(float distance)
+    {
+        fillWater.localPosition = new Vector3(beginPositionWater.x, beginPositionWater.y, beginPositionWater.z - (distance/2));
+        fillWater.localScale = new Vector3(fillWater.localScale.x, distance / 2, fillWater.localScale.z);
+        lcdCanvas.gameObject.SetActive(true);
+        float accurateValue = (distance / maxMove) * syringeValue;
+
+        if (accurateValue < 0.5f)
+        {
+            accurateValue = 0;
+        }
+        else if (accurateValue > (syringeValue-0.5f))
+        {
+            accurateValue = syringeValue;
+        }
+
+        valueF = ((Mathf.Round (accurateValue * 2)) / 2.0f);
+        string value = valueF.ToString ("F2");
+        Debug.Log("Value Syringe: " + valueF + " accurate value : " + accurateValue);
+
+        if (value == "0.00")
+        {
+            pulledMedicine.Clear();
+            Debug.Log("Medication in syringe cleared!");
+
+            // ── Syringe is now EMPTY — tell InjectPatient ─────────────
+            if (injectPatient != null)
+            {
+                injectPatient.syringeFilled = false;
+                Debug.Log("[PullSyringe] Syringe emptied — InjectPatient notified.");
+            }
+            // ─────────────────────────────────────────────────────────
+        }
+
+        lcdText.text = value + " ml";
+
+        if (float.Parse(value)%1 == 0)
+        {
+            try
+            {
+                VRTK_ControllerHaptics.TriggerHapticPulse(VRTK_ControllerReference.GetControllerReference(GetUsedHand()), 0.5f, 0.2f, 0.5f);
+            }
+            catch { /* No VR controller in desktop mode — skip haptics */ }
+        }
+    }
+
+    protected bool HasNeedle()
+    {
+        bool returnValue = false;
+        foreach (Transform child in snapDrop)
+        {
+            if (LayerMask.LayerToName(child.gameObject.layer) == NEEDLELAYER)
+            {
+                returnValue = true;
+                needleUsed = child;
+            }
+        }
+        return returnValue;
+    }
+
+    protected SDK_BaseController.ControllerHand GetUsedHand()
+    {
+        if (grabbedByLeftHand)
+        {
+            return SDK_BaseController.ControllerHand.Left;
+        }
+        else
+        {
+            return SDK_BaseController.ControllerHand.Right;
+        }
+    }
+
+    IEnumerator Pulling()
+    {
+        while (!isPushing && isPulling && (beginPosition.z- insideSyringe.localPosition.z) < maxMove) 
+        {
+            yield return new WaitForEndOfFrame();
+            float distance = (beginPosition.z - insideSyringe.localPosition.z);
+            ResizeWater(distance);
+            insideSyringe.localPosition -= (Vector3.forward * Time.deltaTime * speed);
+        }
+        if (!pulledMedicine.Contains(_currentCollidingMedicine))
+        {
+            pulledMedicine.Add(_currentCollidingMedicine);
+        }
+        isPulling = false;
+
+        // ── Syringe is now FILLED — tell InjectPatient ────────────────
+        if (injectPatient != null)
+        {
+            injectPatient.syringeFilled = true;
+            injectPatient.RefillSyringe();
+            Debug.Log("[PullSyringe] Syringe filled — InjectPatient notified. Press I to inject!");
+        }
+        // ─────────────────────────────────────────────────────────────
+    }
+
+    IEnumerator Pushing()
+    {
+        bool correctMed = false;
+        if (_objectIsHuman)
+        {
+            if (pulledMedicine.Count == 1 && pulledMedicine[0].ToResult() == Tracker.medicine.ToResult())
+            {
+                Debug.Log("Correct liquid");
+                correctMed = true;
+                Tracker.correctMedicineGiven = true;
+            }
+            else
+            {
+                Debug.Log("Incorrect medicine syringe. Count =  " + pulledMedicine.Count + " pulled medicine = " + pulledMedicine[0].mName + " correct medicine = " + Tracker.medicine.mName);
+            }
+        }
+        float beginValue = valueF;
+        while (!isPulling && isPushing && (beginPosition.z- insideSyringe.localPosition.z) > 0)
+        {
+            yield return new WaitForEndOfFrame();
+            float distance = (beginPosition.z - insideSyringe.localPosition.z);
+            ResizeWater(distance);
+            insideSyringe.localPosition += (Vector3.forward * Time.deltaTime * speed);         
+        }
+        float endValue = valueF;
+        if (dAttraction.CollidingObject.gameObject.transform.parent.parent.gameObject.GetComponent<PatientPerson>().patient.Equals(Tracker.patient) && correctMed)
+        {
+            Debug.Log("Correct patient and correct medicine");
+            Tracker.amountOfLiquidApplied += (beginValue - endValue);
+            if (this.syringeValue == Tracker.syringeData.syringeValue)
+            {
+                Debug.Log("Correct syringe");
+                Tracker.correctSyringe = true;
+            }
+            if (needleUsed.gameObject.GetComponent<NeedleUse>().CanBeUsedFor.Contains(Tracker.syringeData.needleToUse))
+            {
+                Tracker.correctNeedle = true;
+                Debug.Log("Correct needle");
+                if (needleUsed.gameObject.GetComponent<NeedleUse>().CanBeUsedFor.Contains(_injectionOption))
+                {
+                    Tracker.correctInjectionMethod = true;
+                    if (dAttraction.CollidingObject.gameObject.GetComponent<NeedleUse>().CanBeUsedFor.Contains(this._injectionOption))
+                    {
+                        Tracker.correctPlaceOnBody = true;
+                    }
+                }
+                else
+                {
+                    Tracker.correctInjectionMethod = false;
+                }
+            }
+            else
+            {
+                Tracker.correctNeedle = false;
+            }
+        }
+        isPushing = false;
+    }
+
+    // Recursively searches all descendants for the first child matching the given name.
+    private Transform FindInChildren(Transform parent, string childName)
+    {
+        foreach (Transform child in parent)
+        {
+            if (child.name == childName) return child;
+            Transform found = FindInChildren(child, childName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+}

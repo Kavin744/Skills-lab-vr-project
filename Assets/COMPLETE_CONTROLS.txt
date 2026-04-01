@@ -1,0 +1,54 @@
+╔═══════════════════════════════════════╗
+║   COMPLETE GAME CONTROLS              ║
+╚═══════════════════════════════════════╝
+
+┌───────────────────────────────────────┐
+│  MOVEMENT                             │
+├───────────────────────────────────────┤
+│  W              Walk Forward          │
+│  A              Walk Left             │
+│  S              Walk Backward         │
+│  D              Walk Right            │
+│  Shift (hold)   Run                   │
+│  Space          Jump                  │
+│  Mouse          Look Around           │
+│  ESC            Unlock Mouse          │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  INTERACTION                          │
+├───────────────────────────────────────┤
+│  E              Pick Up / Drop        │
+│  F              Open/Close Drawer     │
+│  F              Open Door             │
+│  Left Click     Use Tool / Inject     │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  SYRINGE (when holding)               │
+├───────────────────────────────────────┤
+│  R (hold)       Fill with medicine    │
+│  F (hold)       Empty syringe         │
+│  Q              Check volume          │
+│  Left Click     Inject patient        │
+└───────────────────────────────────────┘
+
+┌───────────────────────────────────────┐
+│  VISUAL FEEDBACK                      │
+├───────────────────────────────────────┤
+│  👋 Hands       Visible at bottom     │
+│  🎯 Crosshair   Green = can interact  │
+│                 White = nothing near  │
+└───────────────────────────────────────┘
+
+═══════════════════════════════════════
+
+QUICK START:
+1. Add DesktopClickInteract to DesktopPlayer
+2. Press Play
+3. Walk with WASD
+4. Pick up items with E
+5. Open drawers with F
+6. Enjoy!
+
+═══════════════════════════════════════
